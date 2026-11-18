@@ -27,3 +27,7 @@ External messages, connection requests, introductions, negotiations, course/inst
 
 ## Measurement
 Report only metrics supported by real analytics or verified records. Do not infer conversion, revenue, investor interest, course demand, or user outcomes from impressions, public listings, or draft activity.
+
+
+## Shared content engine
+Use the reusable LinkedIn content skills in `modules/shared-content-engine/`. Select exactly one brand context per task. Do not copy CFO Insight stories, client information, brand claims, or metrics into Khdm. The templates remain draft-only and do not require an API key or paid runtime.

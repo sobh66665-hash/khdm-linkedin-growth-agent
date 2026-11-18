@@ -5,6 +5,7 @@
 This repository is the unified home for three previously separate research agents. The repository slug remains `khdm-linkedin-growth-agent` for continuity; its functional scope is now broader.
 
 ## Modules
+- `modules/shared-content-engine/` — reusable draft-only LinkedIn content skills with strict per-brand context isolation.
 - `modules/investor-dealflow/` — evidence-backed research on potential investors, founders, and entrepreneurial networks.
 - `modules/linkedin-growth/` — audience research, content strategy, editorial planning, and draft preparation.
 - `modules/course-marketing/` — instructor qualification, course-page quality, learner marketing, and course growth experiments.
