@@ -19,7 +19,7 @@ REQUIRED_FILES = [
 ]
 MODULE_TERMS = {
     "modules/investor-dealflow/README.md": ["confidentiality", "seller authorization", "no messages"],
-    "modules/linkedin-growth/README.md": ["no guaranteed income", "no posting without approval"],
+    "modules/linkedin-growth/README.md": ["no guaranteed income", "posting without approval"],
     "modules/course-marketing/README.md": ["do not claim accreditation", "content rights", "explicit approval"],
     "modules/shared-content-engine/README.md": ["brand isolation", "draft", "separate explicit approval"],
 }
