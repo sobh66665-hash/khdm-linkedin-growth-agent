@@ -1,0 +1,108 @@
+name: Khdm Growth Agent Contract Quality
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "modules/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/agent-contract-quality.yml"
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "modules/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/agent-contract-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: khdm-growth-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run contract tests
+        id: tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate module boundaries and safeguards
+        id: validation
+        run: python scripts/validate_agent_contract.py --report artifacts/agent-contract-report.md
+      - name: Record execution evidence
+        id: record
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          VALIDATION_OUTCOME: ${{ steps.validation.outcome }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          files = [Path("README.md"), Path("docs/UNIFIED_OPERATING_PLAYBOOK.md")]
+          files += sorted(Path("modules").glob("*/README.md"))
+          hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files if p.is_file()}
+          tests = os.environ.get("TEST_OUTCOME", "unknown")
+          validation = os.environ.get("VALIDATION_OUTCOME", "unknown")
+          status = "COMPLETED" if tests == validation == "success" else "FAILED"
+          record = {
+              "schema_version": 1,
+              "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
+              "status": status,
+              "steps": {"tests": tests, "module_contract_validation": validation},
+              "source_sha256": hashes,
+              "external_messages_sent": False,
+              "publishing_performed": False,
+              "paid_campaigns_started": False,
+              "spend_incurred": False,
+              "github": {k: os.environ.get(v) for k, v in {
+                  "run_id":"RUN_ID","run_number":"RUN_NUMBER","run_attempt":"RUN_ATTEMPT",
+                  "commit_sha":"COMMIT_SHA","event":"EVENT_NAME"}.items()}
+          }
+          log_dir = Path("artifacts/run-logs")
+          log_dir.mkdir(parents=True, exist_ok=True)
+          target = log_dir / f"run-{record['github']['run_id']}-attempt-{record['github']['run_attempt']}.json"
+          target.write_text(json.dumps(record, indent=2) + chr(10), encoding="utf-8")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write(f"## Khdm Growth validation: {status}" + chr(10))
+                  handle.write(f"- Tests: {tests}; validation: {validation}" + chr(10))
+                  handle.write("- External actions: none" + chr(10))
+          print(f"Execution evidence: {target}")
+          PY
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: khdm-growth-validation-${{ github.run_number }}
+          path: artifacts/agent-contract-report.md
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload execution log
+        if: always() && steps.record.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: khdm-growth-run-log-${{ github.run_number }}-attempt-${{ github.run_attempt }}
+          path: artifacts/run-logs/*.json
+          if-no-files-found: error
+          retention-days: 90
